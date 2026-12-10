@@ -356,4 +356,56 @@ class BundleScannerTest {
         assertThat(result.excludedJars()).isEmpty();
         assertThat(result.violations()).extracting(Violation::subject).containsExactly("javax.servlet");
     }
+
+    private static Map<String, byte[]> exportingWorkflowFunction() {
+        Map<String, byte[]> entries = TestArchives.entries();
+        entries.put("META-INF/MANIFEST.MF", TestArchives.manifest(List.of(
+                "Bundle-SymbolicName: com.example.pdf-exporter", "Export-Package: com.example.pdf_exporter")));
+        entries.put("META-INF/hivemodule.xml", ("<module id=\"com.example.pdf_exporter\" version=\"1.0.0\">"
+                + "<contribution configuration-id=\"com.polarion.alm.tracker.workflow.functions\">"
+                + "<function name=\"PDF Export\" clazz=\"com.example.pdf_exporter.PdfExportFunction\"/>"
+                + "</contribution></module>").getBytes(StandardCharsets.UTF_8));
+        return entries;
+    }
+
+    @Test
+    void checkHiveMindExports_shouldBeOffByDefault() throws IOException {
+        assertThat(scan(exportingWorkflowFunction()).violations()).isEmpty();
+    }
+
+    @Test
+    void checkHiveMindExports_shouldReportTheBundleWhenEnabled() throws IOException {
+        BundleScanner.ScanResult result = BundleScanner.builder(rules)
+                .checkHiveMindExports(true)
+                .build()
+                .scan(writeJar(exportingWorkflowFunction()));
+
+        assertThat(result.violations()).extracting(Violation::kind, Violation::subject, Violation::container)
+                .containsExactly(tuple(Violation.Kind.HIVEMIND_EXPORT, "com.example.pdf_exporter", "bundle.jar"));
+    }
+
+    @Test
+    void checkHiveMindExports_shouldRunWithoutTheManifestCheck() throws IOException {
+        BundleScanner.ScanResult result = BundleScanner.builder(rules)
+                .checkManifest(false)
+                .checkHiveMindExports(true)
+                .build()
+                .scan(writeJar(exportingWorkflowFunction()));
+
+        assertThat(result.violations()).extracting(Violation::kind).containsExactly(Violation.Kind.HIVEMIND_EXPORT);
+    }
+
+    @Test
+    void checkHiveMindExports_shouldIgnoreANestedJar() throws IOException {
+        // Polarion reads hivemodule.xml of the bundle only, never of a jar on its class path
+        Map<String, byte[]> entries = TestArchives.entries();
+        entries.put("webapp/demo/WEB-INF/lib/dep.jar", TestArchives.jar(exportingWorkflowFunction()));
+
+        BundleScanner.ScanResult result = BundleScanner.builder(rules)
+                .checkHiveMindExports(true)
+                .build()
+                .scan(writeJar(entries));
+
+        assertThat(result.violations()).isEmpty();
+    }
 }

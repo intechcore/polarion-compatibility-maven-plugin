@@ -52,6 +52,7 @@ mvn verify -Dinvoker.test=legacy-bundle
 - `PackageRules` - substring matcher over forbidden packages, with optional allow entries.
 - `RulesetLoader` - reads rulesets from resources, files, and inline configuration.
 - `ManifestChecker`, `WebXmlChecker` - manifest, `web.xml` and `.jsp` checks.
+- `HiveMindExportChecker` - optional check of contributed classes in exported packages, off by default.
 - `ViolationReport` - renders findings for the build log.
 
 ## Landmines
@@ -87,6 +88,20 @@ classpath; the deployer's generated pom declares no dependencies.
 Any change which makes this plugin **more lenient** than Polarion is a bug: the build goes green
 and the server then refuses to start. Stricter is acceptable and several deliberate differences
 already are, listed in the README.
+
+### The HiveMind export check is not part of the gate
+
+`checkHiveMindExports` does not mirror the Jakarta gate, and Polarion starts with a bundle it
+reports. It mirrors `HiveMindXmlParser.resolveClass` of `com.polarion.platform.hivemind` 3.26.12
+instead, read with `javap -p -c`, and it stays off by default for that reason. The README section
+"Exported packages and HiveMind" holds the mechanism.
+
+Its rule came from a trace, not from a guess. With `-Dosgi.debug` and `debug/loader=true`, Equinox
+logged `BundleLoader[org.glassfish.jaxb.runtime].findClass(<workflow function>)` called from
+`findBundleByScanningAll`. On 28 bundles of the original fleet the rule reported exactly the four
+bundles which hotreload refused after a cold start. A first guess, "an exported package holds a
+class of `web.xml`", reported 17 and was wrong. Check a change to the rule against real bundles
+the same way.
 
 ### Matching is a plain substring search, not a prefix or boundary match
 
