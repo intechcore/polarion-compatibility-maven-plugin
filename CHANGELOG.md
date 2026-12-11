@@ -9,6 +9,8 @@ Releases before 0.1.3 are listed on the
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
 ### Added
 - Check `checkHiveMindExports` for Polarion 2612, on by default. It reports a class contributed in
   `hivemodule.xml` whose package the bundle exports outside its symbolic name. Polarion resolves
