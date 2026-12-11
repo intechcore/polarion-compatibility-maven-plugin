@@ -52,6 +52,7 @@ mvn verify -Dinvoker.test=legacy-bundle
 - `PackageRules` - substring matcher over forbidden packages, with optional allow entries.
 - `RulesetLoader` - reads rulesets from resources, files, and inline configuration.
 - `ManifestChecker`, `WebXmlChecker` - manifest, `web.xml` and `.jsp` checks.
+- `HiveMindExportChecker` - Polarion 2612 check of contributed classes in exported packages, on by default.
 - `ViolationReport` - renders findings for the build log.
 
 ## Landmines
@@ -87,6 +88,25 @@ classpath; the deployer's generated pom declares no dependencies.
 Any change which makes this plugin **more lenient** than Polarion is a bug: the build goes green
 and the server then refuses to start. Stricter is acceptable and several deliberate differences
 already are, listed in the README.
+
+### The HiveMind export check is not part of the gate
+
+`checkHiveMindExports` does not mirror the Jakarta gate, and Polarion starts with a bundle it
+reports. It mirrors `HiveMindXmlParser.resolveClass` of `com.polarion.platform.hivemind` 3.26.12
+instead, read with `javap -p -c`. It is on by default (user decision, 2026-12-11), and its findings
+say "Polarion 2612" so that nobody reads them as a gate failure. The README section
+"Polarion 2612: exported packages and HiveMind" holds the mechanism.
+
+It is 2612 only, and this was checked, not assumed: the 2606 artifacts in `~/.m2` have no
+`HiveMindXmlParser` and no `AbstractHivemindModule`, and the 2606 server ships `jaxb-runtime` 4.0.1
+without `DynamicImport-Package`. Recheck this when a new Polarion version arrives.
+
+Its rule came from a trace, not from a guess. With `-Dosgi.debug` and `debug/loader=true`, Equinox
+logged `BundleLoader[org.glassfish.jaxb.runtime].findClass(<workflow function>)` called from
+`findBundleByScanningAll`. On 28 bundles of the original fleet the rule reported exactly the four
+bundles which hotreload refused after a cold start. A first guess, "an exported package holds a
+class of `web.xml`", reported 17 and was wrong. Check a change to the rule against real bundles
+the same way.
 
 ### Matching is a plain substring search, not a prefix or boundary match
 

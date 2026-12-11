@@ -43,6 +43,7 @@ public final class BundleScanner {
     private final boolean checkClasses;
     private final boolean checkManifest;
     private final boolean checkDescriptors;
+    private final boolean checkHiveMindExports;
     private final Consumer<String> debug;
 
     private BundleScanner(@NotNull Builder builder) {
@@ -52,6 +53,7 @@ public final class BundleScanner {
         this.checkClasses = builder.checkClasses;
         this.checkManifest = builder.checkManifest;
         this.checkDescriptors = builder.checkDescriptors;
+        this.checkHiveMindExports = builder.checkHiveMindExports;
         this.debug = builder.debug;
     }
 
@@ -81,6 +83,10 @@ public final class BundleScanner {
     }
 
     private void scanArchive(@NotNull InputStream in, @NotNull String container, int depth, @NotNull ScanResult result) throws IOException {
+        // Only the bundle itself has a manifest and a hivemodule.xml that Polarion reads.
+        boolean readBundleDescriptors = checkHiveMindExports && depth == 0;
+        byte[] manifest = null;
+        byte[] hivemodule = null;
         try (ZipInputStream zip = new ZipInputStream(in)) {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
@@ -98,14 +104,22 @@ public final class BundleScanner {
                 } else if (checkClasses && suffixName.endsWith(".class")) {
                     result.classesScanned++;
                     scanClass(readAll(zip), container, name, result);
-                } else if (checkManifest && "META-INF/MANIFEST.MF".equalsIgnoreCase(name)) {
-                    result.add(ManifestChecker.check(readAll(zip), rules, container));
+                } else if ("META-INF/MANIFEST.MF".equalsIgnoreCase(name) && (checkManifest || readBundleDescriptors)) {
+                    manifest = readAll(zip);
+                    if (checkManifest) {
+                        result.add(ManifestChecker.check(manifest, rules, container));
+                    }
+                } else if (readBundleDescriptors && HiveMindExportChecker.DESCRIPTOR.equals(name)) {
+                    hivemodule = readAll(zip);
                 } else if (checkDescriptors && WebXmlChecker.isDescriptor(name)) {
                     result.add(WebXmlChecker.check(readAll(zip), container, name));
                 } else if (checkDescriptors && WebXmlChecker.isJsp(name)) {
                     result.add(WebXmlChecker.checkJsp(readAll(zip), rules, container, name));
                 }
             }
+        }
+        if (manifest != null && hivemodule != null && readBundleDescriptors) {
+            result.add(HiveMindExportChecker.check(manifest, hivemodule, container));
         }
     }
 
@@ -248,6 +262,7 @@ public final class BundleScanner {
         private boolean checkClasses = true;
         private boolean checkManifest = true;
         private boolean checkDescriptors = true;
+        private boolean checkHiveMindExports = true;
         private Consumer<String> debug = message -> {
         };
 
@@ -307,6 +322,17 @@ public final class BundleScanner {
          */
         public @NotNull Builder checkDescriptors(boolean enabled) {
             this.checkDescriptors = enabled;
+            return this;
+        }
+
+        /**
+         * Enables or disables the Polarion 2612 check of classes HiveMind resolves by scanning all bundles.
+         *
+         * @param enabled whether the check runs
+         * @return this builder
+         */
+        public @NotNull Builder checkHiveMindExports(boolean enabled) {
+            this.checkHiveMindExports = enabled;
             return this;
         }
 

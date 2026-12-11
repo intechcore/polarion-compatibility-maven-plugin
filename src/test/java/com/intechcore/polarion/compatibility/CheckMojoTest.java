@@ -37,6 +37,7 @@ class CheckMojoTest {
         set("checkClasses", true);
         set("checkManifest", true);
         set("checkDescriptors", true);
+        set("checkHiveMindExports", true);
         set("failOnViolation", true);
         set("maxNestingDepth", 5);
         set("maxSourcesPerPackage", 5);
@@ -294,5 +295,43 @@ class CheckMojoTest {
         assertThatThrownBy(this.mojo::execute)
                 .isInstanceOf(MojoExecutionException.class)
                 .hasMessageContaining("Cannot scan");
+    }
+
+    private static Map<String, byte[]> exportingWorkflowFunction() {
+        Map<String, byte[]> entries = clean();
+        entries.put("META-INF/MANIFEST.MF", TestArchives.manifest(List.of(
+                "Bundle-SymbolicName: com.example.pdf-exporter", "Export-Package: com.example.pdf_exporter")));
+        entries.put("META-INF/hivemodule.xml", ("<module id=\"com.example.pdf_exporter\" version=\"1.0.0\">"
+                + "<contribution configuration-id=\"com.polarion.alm.tracker.workflow.functions\">"
+                + "<function name=\"PDF Export\" clazz=\"com.example.pdf_exporter.PdfExportFunction\"/>"
+                + "</contribution></module>").getBytes(StandardCharsets.UTF_8));
+        return entries;
+    }
+
+    @Test
+    void execute_shouldPassOnAnExportedHiveMindClassWhenTheCheckIsOff() throws IOException {
+        givenJar(exportingWorkflowFunction());
+        set("checkHiveMindExports", false);
+
+        assertThatCode(this.mojo::execute).doesNotThrowAnyException();
+    }
+
+    @Test
+    void execute_shouldFailOnAnExportedHiveMindClassWhenTheCheckIsOn() throws IOException {
+        givenJar(exportingWorkflowFunction());
+
+        assertThatThrownBy(this.mojo::execute)
+                .isInstanceOf(MojoFailureException.class)
+                .hasMessageContaining("Polarion 2612: exported packages HiveMind resolves by scanning all bundles")
+                .hasMessageContaining("com.example.pdf_exporter")
+                .hasMessageNotContaining("Forbidden packages");
+    }
+
+    @Test
+    void execute_shouldWarnOnAnExportedHiveMindClassWhenFailOnViolationIsFalse() throws IOException {
+        givenJar(exportingWorkflowFunction());
+        set("failOnViolation", false);
+
+        assertThatCode(this.mojo::execute).doesNotThrowAnyException();
     }
 }

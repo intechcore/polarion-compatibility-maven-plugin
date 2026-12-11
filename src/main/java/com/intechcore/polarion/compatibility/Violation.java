@@ -57,7 +57,12 @@ public record Violation(@NotNull Kind kind,
         /**
          * A JSP page mentions a forbidden package.
          */
-        JSP_PAGE("JSP pages");
+        JSP_PAGE("JSP pages"),
+
+        /**
+         * Polarion 2612: a class contributed in {@code hivemodule.xml} lies in a package the bundle exports.
+         */
+        HIVEMIND_EXPORT("Polarion 2612: exported packages HiveMind resolves by scanning all bundles");
 
         private final String title;
 

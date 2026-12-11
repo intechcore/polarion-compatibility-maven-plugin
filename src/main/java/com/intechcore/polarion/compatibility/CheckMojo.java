@@ -99,6 +99,15 @@ public class CheckMojo extends AbstractMojo {
     private boolean checkDescriptors;
 
     /**
+     * Whether to report classes contributed in {@code hivemodule.xml} which lie in an exported package.
+     * Applies to Polarion 2612: it resolves such a class by scanning all bundles, so
+     * {@code org.glassfish.jaxb.runtime} can wire itself to the package, and the extension then cannot
+     * be redeployed without a restart. Polarion 2606 does neither, so a 2606 build can turn it off.
+     */
+    @Parameter(property = "polarion.compatibility.checkHiveMindExports", defaultValue = "true")
+    private boolean checkHiveMindExports;
+
+    /**
      * How deep nested jars are followed.
      */
     @Parameter(property = "polarion.compatibility.maxNestingDepth", defaultValue = "5")
@@ -174,6 +183,7 @@ public class CheckMojo extends AbstractMojo {
                 .checkClasses(checkClasses)
                 .checkManifest(checkManifest)
                 .checkDescriptors(checkDescriptors)
+                .checkHiveMindExports(checkHiveMindExports)
                 .debug(message -> getLog().debug(message))
                 .build();
         Path path = jarFile.toPath();
@@ -192,15 +202,25 @@ public class CheckMojo extends AbstractMojo {
     private void report(@NotNull BundleScanner.ScanResult result) throws MojoFailureException {
         result.excludedJars().forEach(jar -> getLog().info("Excluded from the scan: " + jar));
 
-        List<Violation> violations = result.violations();
+        List<Violation> violations = result.violations().stream().filter(v -> v.kind() != Violation.Kind.HIVEMIND_EXPORT).toList();
+        List<Violation> exports = result.violations().stream().filter(v -> v.kind() == Violation.Kind.HIVEMIND_EXPORT).toList();
         List<String> uninspected = uninspected(result);
-        if (violations.isEmpty() && uninspected.isEmpty()) {
+        if (violations.isEmpty() && exports.isEmpty() && uninspected.isEmpty()) {
             getLog().info("No forbidden packages found");
             return;
         }
 
         List<String> lines = new ArrayList<>();
         List<String> reasons = new ArrayList<>();
+        if (!exports.isEmpty()) {
+            ViolationReport report = new ViolationReport(exports, maxSourcesPerPackage);
+            lines.add("Polarion 2612: exported packages HiveMind resolves by scanning all bundles in " + jarFile.getName());
+            lines.addAll(report.lines());
+            lines.add("org.glassfish.jaxb.runtime can wire itself to these packages, and the extension then cannot be redeployed without a restart");
+            lines.add("Remove the packages from Export-Package, or move the classes into a package named after Bundle-SymbolicName");
+            reasons.add("Polarion 2612: exported packages HiveMind resolves by scanning all bundles in " + jarFile.getName() + ": "
+                    + String.join(", ", report.subjects()));
+        }
         if (!violations.isEmpty()) {
             ViolationReport report = new ViolationReport(violations, maxSourcesPerPackage);
             lines.add("Forbidden packages found in " + jarFile.getName());
