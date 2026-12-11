@@ -37,6 +37,7 @@ class CheckMojoTest {
         set("checkClasses", true);
         set("checkManifest", true);
         set("checkDescriptors", true);
+        set("checkHiveMindExports", true);
         set("failOnViolation", true);
         set("maxNestingDepth", 5);
         set("maxSourcesPerPackage", 5);
@@ -310,6 +311,7 @@ class CheckMojoTest {
     @Test
     void execute_shouldPassOnAnExportedHiveMindClassWhenTheCheckIsOff() throws IOException {
         givenJar(exportingWorkflowFunction());
+        set("checkHiveMindExports", false);
 
         assertThatCode(this.mojo::execute).doesNotThrowAnyException();
     }
@@ -317,11 +319,10 @@ class CheckMojoTest {
     @Test
     void execute_shouldFailOnAnExportedHiveMindClassWhenTheCheckIsOn() throws IOException {
         givenJar(exportingWorkflowFunction());
-        set("checkHiveMindExports", true);
 
         assertThatThrownBy(this.mojo::execute)
                 .isInstanceOf(MojoFailureException.class)
-                .hasMessageContaining("Exported packages HiveMind resolves by scanning all bundles")
+                .hasMessageContaining("Polarion 2612: exported packages HiveMind resolves by scanning all bundles")
                 .hasMessageContaining("com.example.pdf_exporter")
                 .hasMessageNotContaining("Forbidden packages");
     }
@@ -329,7 +330,6 @@ class CheckMojoTest {
     @Test
     void execute_shouldWarnOnAnExportedHiveMindClassWhenFailOnViolationIsFalse() throws IOException {
         givenJar(exportingWorkflowFunction());
-        set("checkHiveMindExports", true);
         set("failOnViolation", false);
 
         assertThatCode(this.mojo::execute).doesNotThrowAnyException();

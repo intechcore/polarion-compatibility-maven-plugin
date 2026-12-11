@@ -369,8 +369,19 @@ class BundleScannerTest {
     }
 
     @Test
-    void checkHiveMindExports_shouldBeOffByDefault() throws IOException {
-        assertThat(scan(exportingWorkflowFunction()).violations()).isEmpty();
+    void checkHiveMindExports_shouldBeOnByDefault() throws IOException {
+        assertThat(scan(exportingWorkflowFunction()).violations()).extracting(Violation::kind)
+                .containsExactly(Violation.Kind.HIVEMIND_EXPORT);
+    }
+
+    @Test
+    void checkHiveMindExports_shouldReportNothingWhenDisabled() throws IOException {
+        BundleScanner.ScanResult result = BundleScanner.builder(rules)
+                .checkHiveMindExports(false)
+                .build()
+                .scan(writeJar(exportingWorkflowFunction()));
+
+        assertThat(result.violations()).isEmpty();
     }
 
     @Test

@@ -52,7 +52,7 @@ mvn verify -Dinvoker.test=legacy-bundle
 - `PackageRules` - substring matcher over forbidden packages, with optional allow entries.
 - `RulesetLoader` - reads rulesets from resources, files, and inline configuration.
 - `ManifestChecker`, `WebXmlChecker` - manifest, `web.xml` and `.jsp` checks.
-- `HiveMindExportChecker` - optional check of contributed classes in exported packages, off by default.
+- `HiveMindExportChecker` - Polarion 2612 check of contributed classes in exported packages, on by default.
 - `ViolationReport` - renders findings for the build log.
 
 ## Landmines
@@ -93,8 +93,13 @@ already are, listed in the README.
 
 `checkHiveMindExports` does not mirror the Jakarta gate, and Polarion starts with a bundle it
 reports. It mirrors `HiveMindXmlParser.resolveClass` of `com.polarion.platform.hivemind` 3.26.12
-instead, read with `javap -p -c`, and it stays off by default for that reason. The README section
-"Exported packages and HiveMind" holds the mechanism.
+instead, read with `javap -p -c`. It is on by default (user decision, 2026-12-11), and its findings
+say "Polarion 2612" so that nobody reads them as a gate failure. The README section
+"Polarion 2612: exported packages and HiveMind" holds the mechanism.
+
+It is 2612 only, and this was checked, not assumed: the 2606 artifacts in `~/.m2` have no
+`HiveMindXmlParser` and no `AbstractHivemindModule`, and the 2606 server ships `jaxb-runtime` 4.0.1
+without `DynamicImport-Package`. Recheck this when a new Polarion version arrives.
 
 Its rule came from a trace, not from a guess. With `-Dosgi.debug` and `debug/loader=true`, Equinox
 logged `BundleLoader[org.glassfish.jaxb.runtime].findClass(<workflow function>)` called from

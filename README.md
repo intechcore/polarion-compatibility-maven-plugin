@@ -290,7 +290,7 @@ references it grows in the next version, and Polarion will still reject it.
 | `checkClasses`         | `polarion.compatibility.checkClasses`         | `true`                 | scan compiled classes                      |
 | `checkManifest`        | `polarion.compatibility.checkManifest`        | `true`                 | check jar manifests                        |
 | `checkDescriptors`     | `polarion.compatibility.checkDescriptors`     | `true`                 | check `web.xml` and `.jsp`                 |
-| `checkHiveMindExports` | `polarion.compatibility.checkHiveMindExports` | `false`                | check exported HiveMind classes, see below |
+| `checkHiveMindExports` | `polarion.compatibility.checkHiveMindExports` | `true`                 | Polarion 2612 only, see below              |
 | `maxNestingDepth`      | `polarion.compatibility.maxNestingDepth`      | `5`                    | how deep nested jars are followed          |
 | `maxSourcesPerPackage` | `polarion.compatibility.maxSourcesPerPackage` | `5`                    | classes listed per package                 |
 | `failOnViolation`      | `polarion.compatibility.failOnViolation`      | `true`                 | fail, or only warn                         |
@@ -311,10 +311,16 @@ Raise `maxNestingDepth` when a bundle nests deeper than the default. To leave a 
 purpose, name it in `excludedJars`: an excluded jar is a deliberate opt-out and does not fail the
 build.
 
-## Exported packages and HiveMind
+## Polarion 2612: exported packages and HiveMind
 
-This check is off by default and unrelated to the Jakarta gate. Polarion starts with such a bundle.
-Enable it with `-Dpolarion.compatibility.checkHiveMindExports=true` or `<checkHiveMindExports>true</checkHiveMindExports>`.
+This check is on by default. It applies to Polarion 2612 only and is unrelated to the Jakarta gate:
+Polarion starts with such a bundle. Its findings carry the heading "Polarion 2612" and fail the
+build like any other finding. A build for Polarion 2606 can turn it off with
+`-Dpolarion.compatibility.checkHiveMindExports=false` or `<checkHiveMindExports>false</checkHiveMindExports>`.
+
+Polarion 2606 does not have this problem. Its `com.polarion.platform.hivemind` has no
+`HiveMindXmlParser`, its `com.polarion.platform.guice` has no `AbstractHivemindModule`, and it ships
+`jaxb-runtime` 4.0.1 without `DynamicImport-Package`. Both appear in 2612EA and stay in 2612.
 
 It finds bundles that cannot be redeployed into a running Polarion without a restart. Polarion
 2612 resolves every class named in a `<contribution>` of `META-INF/hivemodule.xml` with

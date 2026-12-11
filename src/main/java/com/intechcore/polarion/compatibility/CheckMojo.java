@@ -100,10 +100,11 @@ public class CheckMojo extends AbstractMojo {
 
     /**
      * Whether to report classes contributed in {@code hivemodule.xml} which lie in an exported package.
-     * Polarion resolves such a class by scanning all bundles, so {@code org.glassfish.jaxb.runtime}
-     * can wire itself to the package, and the extension then cannot be redeployed without a restart.
+     * Applies to Polarion 2612: it resolves such a class by scanning all bundles, so
+     * {@code org.glassfish.jaxb.runtime} can wire itself to the package, and the extension then cannot
+     * be redeployed without a restart. Polarion 2606 does neither, so a 2606 build can turn it off.
      */
-    @Parameter(property = "polarion.compatibility.checkHiveMindExports", defaultValue = "false")
+    @Parameter(property = "polarion.compatibility.checkHiveMindExports", defaultValue = "true")
     private boolean checkHiveMindExports;
 
     /**
@@ -213,11 +214,11 @@ public class CheckMojo extends AbstractMojo {
         List<String> reasons = new ArrayList<>();
         if (!exports.isEmpty()) {
             ViolationReport report = new ViolationReport(exports, maxSourcesPerPackage);
-            lines.add("Exported packages HiveMind resolves by scanning all bundles in " + jarFile.getName());
+            lines.add("Polarion 2612: exported packages HiveMind resolves by scanning all bundles in " + jarFile.getName());
             lines.addAll(report.lines());
             lines.add("org.glassfish.jaxb.runtime can wire itself to these packages, and the extension then cannot be redeployed without a restart");
             lines.add("Remove the packages from Export-Package, or move the classes into a package named after Bundle-SymbolicName");
-            reasons.add("Exported packages HiveMind resolves by scanning all bundles in " + jarFile.getName() + ": "
+            reasons.add("Polarion 2612: exported packages HiveMind resolves by scanning all bundles in " + jarFile.getName() + ": "
                     + String.join(", ", report.subjects()));
         }
         if (!violations.isEmpty()) {

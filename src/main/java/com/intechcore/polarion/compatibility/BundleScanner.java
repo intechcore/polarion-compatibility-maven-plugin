@@ -262,7 +262,7 @@ public final class BundleScanner {
         private boolean checkClasses = true;
         private boolean checkManifest = true;
         private boolean checkDescriptors = true;
-        private boolean checkHiveMindExports;
+        private boolean checkHiveMindExports = true;
         private Consumer<String> debug = message -> {
         };
 
@@ -326,7 +326,7 @@ public final class BundleScanner {
         }
 
         /**
-         * Enables or disables the check of classes HiveMind resolves by scanning all bundles.
+         * Enables or disables the Polarion 2612 check of classes HiveMind resolves by scanning all bundles.
          *
          * @param enabled whether the check runs
          * @return this builder

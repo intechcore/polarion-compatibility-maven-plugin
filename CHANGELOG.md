@@ -10,10 +10,11 @@ Releases before 0.1.3 are listed on the
 ## [Unreleased]
 
 ### Added
-- Optional check `checkHiveMindExports`, off by default. It reports a class contributed in
+- Check `checkHiveMindExports` for Polarion 2612, on by default. It reports a class contributed in
   `hivemodule.xml` whose package the bundle exports outside its symbolic name. Polarion resolves
   such a class by scanning all bundles, so `org.glassfish.jaxb.runtime` can wire itself to the
-  package, and the bundle then cannot be redeployed without a restart.
+  package, and the bundle then cannot be redeployed without a restart. Polarion 2606 does not
+  scan this way, so a 2606 build can turn the check off.
 
 ### Changed
 - CI tests on Linux and Windows with Java 21 and 25.

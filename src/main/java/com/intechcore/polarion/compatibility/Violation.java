@@ -60,9 +60,9 @@ public record Violation(@NotNull Kind kind,
         JSP_PAGE("JSP pages"),
 
         /**
-         * A class contributed in {@code hivemodule.xml} lies in a package the bundle exports.
+         * Polarion 2612: a class contributed in {@code hivemodule.xml} lies in a package the bundle exports.
          */
-        HIVEMIND_EXPORT("Exported packages HiveMind resolves by scanning all bundles");
+        HIVEMIND_EXPORT("Polarion 2612: exported packages HiveMind resolves by scanning all bundles");
 
         private final String title;
 
